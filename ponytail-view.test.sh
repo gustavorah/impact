@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Testes do ponytail-view.py: snapshot + manifesto de exemplo, verifica o HTML gerado.
+SCRIPT="$(dirname "$(readlink -f "$0")")/ponytail-view.py"
+fail=0
+T=$(mktemp -d -p /var/tmp); trap 'rm -rf "$T"' EXIT
+export PONYTAIL_AUTO_DIR="$T/state"
+check() { # nome condição(0=ok)
+  if [ "$2" == 0 ]; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi
+}
+has() { grep -qF -- "$1" "$PONYTAIL_AUTO_DIR/s1.html"; echo $?; }
+
+mkdir -p "$T/proj" "$PONYTAIL_AUTO_DIR"
+printf 'function soma(a, b) {\n  const r = a + b;\n  return r;\n}\n' >"$T/proj/a.js"
+printf 'const x = 1;\n' >"$T/proj/igual.js"
+printf 'l1\nl2\nl3\nconst t = soma(1, 2); // <script>\nl5\n' >"$T/proj/b.js"
+mkdir -p "$PONYTAIL_AUTO_DIR/s1.before"
+cp --parents "$T/proj/a.js" "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s1.before/"
+printf 'function soma(a, b) {\n  return a + b;\n}\n' >"$T/proj/a.js"
+jq -n --arg a "$T/proj/a.js" --arg b "$T/proj/b.js" '{cuts:[
+  {file:$a,function:"soma",reason:"variável temporária <r> inútil",callers:[{method:"total",file:$b,line:4,impact:"continua igual"}]},
+  {file:$a,function:"velha",reason:"remover exigiria mudar b.js",skipped:true,callers:[]}]}' >"$PONYTAIL_AUTO_DIR/s1.cuts.json"
+
+out=$(python3 -I "$SCRIPT" s1)
+check "imprime o caminho do HTML" "$([ "$(tail -1 <<<"$out")" == "$PONYTAIL_AUTO_DIR/s1.html" ]; echo $?)"
+check "imprime um link file:" "$([[ $(head -1 <<<"$out") == file:* ]]; echo $?)"
+check "diff lado a lado com antes e depois" "$(has 'const&nbsp;r&nbsp;=&nbsp;a')"
+check "linha nova aparece" "$(has 'a&nbsp;+&nbsp;b</span>;')"
+check "motivo do corte, escapado" "$(has 'variável temporária &lt;r&gt; inútil')"
+check "chamador: método e arquivo:linha" "$(has "<b>total</b> <span class=muted>$T/proj/b.js:4</span>")"
+check "trecho do chamador escapado e marcado" "$(has '<mark>    4 const t = soma(1, 2); // &lt;script&gt;</mark>')"
+check "nenhum <script> cru" "$(! grep -q '<script>' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
+check "corte pulado marcado" "$(has '(pulado)')"
+check "arquivo sem corte em uma linha" "$(has "$T/proj/igual.js</code>: sem cortes")"
+
+rm -rf "$PONYTAIL_AUTO_DIR"; mkdir -p "$PONYTAIL_AUTO_DIR/s2.before"
+cp --parents "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s2.before/"
+out=$(python3 -I "$SCRIPT" s2 2>/dev/null)
+check "sem cortes: não gera HTML nem link" "$([ -z "$out" ] && [ ! -e "$PONYTAIL_AUTO_DIR/s2.html" ]; echo $?)"
+
+exit $fail
