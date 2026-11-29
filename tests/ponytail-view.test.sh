@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Testes do ponytail-view.py: snapshot + manifesto de exemplo, verifica o HTML gerado.
-SCRIPT="$(dirname "$(readlink -f "$0")")/ponytail-view.py"
+SCRIPT="$(dirname "$(readlink -f "$0")")/../scripts/ponytail-view.py"
 fail=0
 T=$(mktemp -d -p /var/tmp); trap 'rm -rf "$T"' EXIT
 export PONYTAIL_AUTO_DIR="$T/state"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Testes do ponytail-auto.sh: JSON de evento no stdin, verifica a lista e o stdout.
-SCRIPT="$(dirname "$(readlink -f "$0")")/ponytail-auto.sh"
+SCRIPT="$(dirname "$(readlink -f "$0")")/../scripts/ponytail-auto.sh"
 fail=0
 
 setup() {
@@ -26,7 +26,7 @@ done
 check "Não-código, ~/.claude e /tmp ficam de fora" "$T/proj/a.js" "$(list)"
 run track "$(edit NotebookEdit "$T/proj/n.ipynb" notebook_path)"
 check "NotebookEdit registra notebook_path" "$T/proj/n.ipynb" "$(list | tail -1)"
-check "remind com 2 pendentes" '{"systemMessage":"ponytail: 2 arquivo(s) pendente(s) → /ponytail-final"}' "$(run remind '{"session_id":"s1"}' | jq -c .)"
+check "remind com 2 pendentes" '{"systemMessage":"ponytail: 2 arquivo(s) pendente(s) → /ponytail-session:trim"}' "$(run remind '{"session_id":"s1"}' | jq -c .)"
 check "remind sem lista não imprime" "" "$(run remind '{"session_id":"outra"}')"
 
 touch "$HOME/.claude/ponytail-auto.off"

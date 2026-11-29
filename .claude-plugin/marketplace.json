@@ -1,0 +1,12 @@
+{
+  "name": "ponytail-session",
+  "description": "Marketplace do plugin ponytail-session.",
+  "owner": { "name": "gustavorah" },
+  "plugins": [
+    {
+      "name": "ponytail-session",
+      "source": "./",
+      "description": "Passe ponytail só sobre o que a sessão editou, com diff lado a lado e quem chama cada função alterada."
+    }
+  ]
+}

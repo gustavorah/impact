@@ -81,7 +81,7 @@ def main(sid):
     out = os.path.join(base, sid + ".html")
     with open(out, "w", encoding="utf-8") as f:
         f.write(f"<!doctype html><meta charset=utf-8><title>ponytail {esc(sid)}</title>"
-                f"<style>{CSS}</style><h1>ponytail-final</h1>{''.join(sections)}")
+                f"<style>{CSS}</style><h1>ponytail-session</h1>{''.join(sections)}")
     url = "file://" + out
     if shutil.which("wslpath"):
         w = subprocess.run(["wslpath", "-w", out], capture_output=True, text=True).stdout.strip()
