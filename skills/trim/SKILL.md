@@ -1,14 +1,16 @@
 ---
-name: ponytail-final
+name: trim
 description: Passe ponytail sobre os arquivos modificados nesta sessão.
 disable-model-invocation: true
 ---
 
-# ponytail-final
+# trim
 
 Lista da sessão: `/tmp/ponytail-auto/${CLAUDE_SESSION_ID}`, um caminho absoluto por linha, gravada por um hook. Abaixo, `$P` = `/tmp/ponytail-auto/${CLAUDE_SESSION_ID}`.
 
 Faça todo o passe na sessão principal, sem subagentes.
+
+**Antes de tudo:** se a skill `ponytail:ponytail-review` não estiver disponível, responda "instale o plugin ponytail" e pare, sem tocar em nenhum arquivo.
 
 1. **Ler a lista** e descartar os caminhos que não existem mais. Se a lista não existir ou não sobrar nenhum arquivo, diga que não há nada pendente e pare. Use apenas a lista deste ID.
 
@@ -20,7 +22,7 @@ Faça todo o passe na sessão principal, sem subagentes.
 
 4. **Snapshot do "antes"**, apagando o do passe anterior: `rm -rf "$P.before" "$P.cuts.json" "$P.html" && mkdir -p "$P.before" && cp --parents <arquivos da lista> "$P.before/"`
 
-5. **Aplicar** os achados direto, sem pedir confirmação: invocar `/ponytail-final` já é a autorização. Edite somente arquivos da lista. Um corte que exigiria alterar outro arquivo (por exemplo, quem chama uma função removida) é pulado. O comportamento do código deve continuar o mesmo.
+5. **Aplicar** os achados direto, sem pedir confirmação: invocar `/ponytail-session:trim` já é a autorização. Edite somente arquivos da lista. Um corte que exigiria alterar outro arquivo (por exemplo, quem chama uma função removida) é pulado. O comportamento do código deve continuar o mesmo.
 
 6. **Registrar cada corte** (aplicado ou pulado) em `$P.cuts.json`:
    - Para a função/método alterado, rode `grep -rn -w '<nome>'` na raiz do projeto do arquivo (`git grep -n -w` se for git), no máximo 10 ocorrências, ignorando a própria definição. shortcut: grep por nome pega homônimos; descarte os que claramente não são chamadas dessa função.
@@ -36,9 +38,9 @@ Faça todo o passe na sessão principal, sem subagentes.
 
 7. **Verificar:** se o projeto dos arquivos tiver um comando óbvio de teste ou lint (AGENTS.md, package.json, composer.json, Makefile), rode e, se um corte quebrou algo, conserte ou desfaça o corte (e tire-o do manifesto). Sem comando óbvio, o resumo diz que nada foi verificado.
 
-8. **Gerar a visualização:** `python3 -I "${CLAUDE_SKILL_DIR}/ponytail-view.py" "${CLAUDE_SESSION_ID}"`. Imprime o link `file://` e o caminho do HTML; sem nenhum corte, não imprime nada e não gera arquivo. Não abra o HTML.
+8. **Gerar a visualização:** `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/ponytail-view.py" "${CLAUDE_SESSION_ID}"`. Imprime o link `file://` e o caminho do HTML; sem nenhum corte, não imprime nada e não gera arquivo. Não abra o HTML.
 
-9. **Esvaziar a lista**, depois da última edição (as edições do passe também são registradas pelo hook): `: > "$P"`. O snapshot, o manifesto e o HTML ficam até o próximo `/ponytail-final`.
+9. **Esvaziar a lista**, depois da última edição (as edições do passe também são registradas pelo hook): `: > "$P"`. O snapshot, o manifesto e o HTML ficam até o próximo `/ponytail-session:trim`.
 
 10. **Resumir:**
     - por arquivo, o que foi cortado (ou que não havia o que cortar);

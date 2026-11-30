@@ -20,6 +20,7 @@ record() {
 }
 
 # Heurística: só os argumentos de um segmento sed/perl in place que são arquivos existentes.
+# shortcut: via Bash só sed -i/perl -i são vistos; ampliar se edições por >, tee, mv ou scripts passarem a escapar do passe.
 scan() { # tokens de um segmento
   local t f skip=
   [[ $1 == sed || $1 == perl ]] || return
@@ -68,7 +69,7 @@ case $1 in
     ;;
   remind)
     n=$(wc -l 2>/dev/null <"$list") || exit 0
-    [ "$n" -gt 0 ] && jq -nc --arg m "ponytail: $n arquivo(s) pendente(s) → /ponytail-final" '{systemMessage: $m}'
+    [ "$n" -gt 0 ] && jq -nc --arg m "ponytail: $n arquivo(s) pendente(s) → /ponytail-session:trim" '{systemMessage: $m}'
     ;;
 esac
 exit 0
