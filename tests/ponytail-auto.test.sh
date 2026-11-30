@@ -74,4 +74,43 @@ bcase "script de -f não é alvo" "sed -i -f s.sed x.js" x.js
 bcase "várias linhas" $'echo oi\nsed -i s/a/b/ x.js\ncat y.js' x.js
 bcase "aspas sem par: descarta" "sed -i 's/a/b x.js"
 
+# --- snapshot: baseline antes da primeira edição ---
+rm -rf "$PONYTAIL_AUTO_DIR"
+base="$PONYTAIL_AUTO_DIR/s1.base"
+snap() { run snapshot "$(edit "${2:-Edit}" "$1" file_path)" 2>&1; }
+echo antes >"$T/proj/e.js"
+out=$(snap "$T/proj/e.js")
+check "snapshot copia o arquivo, sem saída" "antes|" "$(cat "$base$T/proj/e.js" 2>/dev/null)|$out"
+echo depois >"$T/proj/e.js"
+snap "$T/proj/e.js"
+check "snapshot não sobrescreve a cópia" "antes" "$(cat "$base$T/proj/e.js" 2>/dev/null)"
+
+snap "$T/proj/novo.js" Write
+echo criado >"$T/proj/novo.js"
+snap "$T/proj/novo.js"
+check "arquivo inexistente é marcado como novo uma vez só" "$T/proj/novo.js" "$(cat "$base.new" 2>/dev/null)"
+check "arquivo novo não ganha cópia" "não" "$([ -e "$base$T/proj/novo.js" ] && echo sim || echo não)"
+
+rm -rf "$PONYTAIL_AUTO_DIR"
+echo a >"$T/proj/x.js"; echo b >"$T/proj/y.js"
+run snapshot "$(bashev "sed -i 's/a/b/' x.js nada.js n.md; cat y.js")"
+check "snapshot via sed -i copia só os alvos existentes" "$base$T/proj/x.js|" "$(find "$base" -type f)|$(cat "$base.new" 2>/dev/null)"
+rm -rf "$PONYTAIL_AUTO_DIR"
+run snapshot "$(bashev "sed 's/a/b/' x.js")"
+check "snapshot de Bash sem edição in place não cria nada" "" "$(ls -A "$PONYTAIL_AUTO_DIR" 2>/dev/null)"
+for f in "$T/proj/README.md" "$T/proj/x.json" "$T/proj/c.yml" "$T/proj/composer.lock" "$T/proj/.env.local" "$T/proj/n.txt" "$HOME/.claude/x.js" "/tmp/x.js"; do
+  snap "$f"
+done
+check "snapshot: caminhos filtrados não geram cópia nem marca" "" "$(ls -A "$PONYTAIL_AUTO_DIR" 2>/dev/null)"
+touch "$HOME/.claude/ponytail-auto.off"
+snap "$T/proj/x.js"; snap "$T/proj/outro.js"
+rm "$HOME/.claude/ponytail-auto.off"
+check "Flag off: snapshot não cria nada" "" "$(ls -A "$PONYTAIL_AUTO_DIR" 2>/dev/null)"
+out=$(run snapshot 'isto não é json' 2>&1); code=$?
+check "JSON inválido em snapshot: sai 0, sem saída nem arquivos" "0::" "$code:$out:$(ls -A "$PONYTAIL_AUTO_DIR" 2>/dev/null)"
+
+hooks="$(dirname "$SCRIPT")/../hooks/hooks.json"
+matcher() { jq -r --arg m "$2" ".hooks.$1[] | select(.hooks[].command | endswith(\$m)) | .matcher" "$hooks" 2>/dev/null; }
+check "hooks.json: snapshot em PreToolUse com o matcher do track" "Edit|Write|NotebookEdit|Bash" "$(matcher PreToolUse snapshot)"
+
 exit $fail

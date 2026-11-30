@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hooks do passe ponytail. track: registra arquivos editados. remind: lembra no fim do turno.
+# Hooks do passe ponytail. snapshot: copia o arquivo antes da primeira edição. track: registra arquivos editados. remind: lembra no fim do turno.
 [ -e "$HOME/.claude/ponytail-auto.off" ] && exit 0
 dir=${PONYTAIL_AUTO_DIR:-/tmp/ponytail-auto}
 in=$(cat)
@@ -9,6 +9,7 @@ if [[ $in == *'"tool_name":"Bash"'* ]]; then
 fi
 sid=$(jq -er '.session_id' 2>/dev/null <<<"$in") || exit 0
 list="$dir/$sid"
+mode=$1
 
 record() {
   case $1 in
@@ -16,7 +17,20 @@ record() {
     *.md|*.json|*.yaml|*.yml|*.lock|*.txt|*/.env*|"$HOME"/.claude/*|/tmp/*) return ;;
   esac
   mkdir -p "$dir"
-  grep -qxF "$1" "$list" 2>/dev/null || echo "$1" >>"$list"
+  if [[ $mode == snapshot ]]; then baseline "$1"; else add_line "$1" "$list"; fi
+}
+
+add_line() { grep -qxF "$1" "$2" 2>/dev/null || echo "$1" >>"$2"; }
+
+# Estado do arquivo antes da primeira edição da sessão: cópia, ou marca de "novo".
+baseline() {
+  [ -e "$list.base$1" ] && return
+  grep -qxF "$1" "$list.base.new" 2>/dev/null && return
+  if [ -e "$1" ]; then
+    mkdir -p "$list.base" && cp --parents "$1" "$list.base/"
+  else
+    add_line "$1" "$list.base.new"
+  fi
 }
 
 # Heurística: só os argumentos de um segmento sed/perl in place que são arquivos existentes.
@@ -58,8 +72,8 @@ scan_command() {
   done
 }
 
-case $1 in
-  track)
+case $mode in
+  track|snapshot)
     if [[ $(jq -r '.tool_name' <<<"$in") == Bash ]]; then
       cwd=$(jq -r '.cwd' <<<"$in")
       scan_command <<<"$(jq -r '.tool_input.command // empty' <<<"$in")"
