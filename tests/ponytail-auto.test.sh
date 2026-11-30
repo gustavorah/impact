@@ -96,6 +96,9 @@ echo a >"$T/proj/x.js"; echo b >"$T/proj/y.js"
 run snapshot "$(bashev "sed -i 's/a/b/' x.js nada.js n.md; cat y.js")"
 check "snapshot via sed -i copia só os alvos existentes" "$base$T/proj/x.js|" "$(find "$base" -type f)|$(cat "$base.new" 2>/dev/null)"
 rm -rf "$PONYTAIL_AUTO_DIR"
+run snapshot "$(bashev "perl -pi -e 's/a/b/' x.js")"
+check "snapshot via perl -i copia o alvo" "$base$T/proj/x.js" "$(find "$base" -type f 2>/dev/null)"
+rm -rf "$PONYTAIL_AUTO_DIR"
 run snapshot "$(bashev "sed 's/a/b/' x.js")"
 check "snapshot de Bash sem edição in place não cria nada" "" "$(ls -A "$PONYTAIL_AUTO_DIR" 2>/dev/null)"
 for f in "$T/proj/README.md" "$T/proj/x.json" "$T/proj/c.yml" "$T/proj/composer.lock" "$T/proj/.env.local" "$T/proj/n.txt" "$HOME/.claude/x.js" "/tmp/x.js"; do
@@ -111,6 +114,7 @@ check "JSON inválido em snapshot: sai 0, sem saída nem arquivos" "0::" "$code:
 
 hooks="$(dirname "$SCRIPT")/../hooks/hooks.json"
 matcher() { jq -r --arg m "$2" ".hooks.$1[] | select(.hooks[].command | endswith(\$m)) | .matcher" "$hooks" 2>/dev/null; }
-check "hooks.json: snapshot em PreToolUse com o matcher do track" "Edit|Write|NotebookEdit|Bash" "$(matcher PreToolUse snapshot)"
+track_matcher=$(matcher PostToolUse track)
+check "hooks.json: snapshot em PreToolUse com o matcher do track" "${track_matcher:-matcher do track ausente}" "$(matcher PreToolUse snapshot)"
 
 exit $fail
