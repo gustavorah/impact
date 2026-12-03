@@ -14,9 +14,10 @@ Faça todo o passe na sessão principal, sem subagentes.
 
 1. **Ler a lista** e descartar os caminhos que não existem mais. Se a lista não existir ou não sobrar nenhum arquivo, diga que não há nada pendente e pare. Use apenas a lista deste ID.
 
-2. **Definir o escopo de cada arquivo:**
-   - em repositório git e com saída em `git -C <dir> diff HEAD -- <arquivo>`: o escopo é esse diff;
-   - qualquer outro caso (fora de git, não rastreado, sem diff, repositório sem commit): o escopo é o arquivo inteiro.
+2. **Definir o escopo de cada arquivo** pelo baseline da sessão (o estado de antes da primeira edição), dentro ou fora do git:
+   - caminho listado em `$P.base.new` (criado pela sessão): o escopo é o arquivo inteiro;
+   - com cópia em `$P.base<caminho>`: o escopo é a saída de `diff -u "$P.base<caminho>" <caminho>`; sem saída, o arquivo não tem o que revisar;
+   - sem cópia nem marca: o escopo é o arquivo inteiro.
 
 3. **Revisar:** chame a skill `ponytail:ponytail-review` sobre esses escopos.
 
@@ -40,7 +41,7 @@ Faça todo o passe na sessão principal, sem subagentes.
 
 8. **Gerar a visualização:** `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/ponytail-view.py" "${CLAUDE_SESSION_ID}"`. Imprime o link `file://` e o caminho do HTML; sem nenhum corte, não imprime nada e não gera arquivo. Não abra o HTML.
 
-9. **Esvaziar a lista**, depois da última edição (as edições do passe também são registradas pelo hook): `: > "$P"`. O snapshot, o manifesto e o HTML ficam até o próximo `/ponytail-session:trim`.
+9. **Esvaziar a lista e apagar o baseline**, depois da última edição (as edições do passe também passam pelos hooks): `: > "$P" && rm -rf "$P.base" "$P.base.new"`. As próximas edições são comparadas com o estado pós-passe. O snapshot (`$P.before`), o manifesto e o HTML ficam até o próximo `/ponytail-session:trim`.
 
 10. **Resumir:**
     - por arquivo, o que foi cortado (ou que não havia o que cortar);

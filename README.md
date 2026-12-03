@@ -15,7 +15,7 @@ Para atualizar: `/plugin marketplace update ponytail-session` e depois `/plugin 
 
 ## Uso
 
-Os hooks registram os arquivos de código editados e lembram no fim do turno quando há pendências. Rode:
+Os hooks registram os arquivos de código editados, guardam uma cópia de cada um antes da primeira edição (o passe revisa só o que a sessão mudou) e lembram no fim do turno quando há pendências. Rode:
 
 ```
 /ponytail-session:trim
