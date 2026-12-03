@@ -39,6 +39,7 @@ check "lista esvaziada não imprime" "" "$(run remind '{"session_id":"s2"}')"
 s2 a.js; s2 b.js
 check "esvaziada e cresceu até a mesma quantidade: imprime de novo" '{"systemMessage":"ponytail: 2 arquivo(s) pendente(s) → /ponytail-session:trim"}' "$(run remind '{"session_id":"s2"}' | jq -c .)"
 
+run track "$(edit Write "$T/proj/c.js" file_path)" # muda a quantidade: o silêncio abaixo tem de vir da flag, não do marcador
 touch "$HOME/.claude/ponytail-auto.off"
 run track "$(edit Write "$T/proj/b.js" file_path)"
 check "Flag off: track não registra" "" "$(list | grep b.js)"
