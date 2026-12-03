@@ -83,6 +83,9 @@ case $mode in
     ;;
   remind)
     n=$(wc -l 2>/dev/null <"$list") || exit 0
+    # Só avisa quando a quantidade muda; lista vazia grava 0 para o próximo crescimento avisar de novo.
+    [ "$n" == "$(cat "$list.reminded" 2>/dev/null)" ] && exit 0
+    echo "$n" >"$list.reminded"
     [ "$n" -gt 0 ] && jq -nc --arg m "ponytail: $n arquivo(s) pendente(s) → /ponytail-session:trim" '{systemMessage: $m}'
     ;;
 esac
