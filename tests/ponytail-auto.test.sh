@@ -28,7 +28,18 @@ run track "$(edit NotebookEdit "$T/proj/n.ipynb" notebook_path)"
 check "NotebookEdit registra notebook_path" "$T/proj/n.ipynb" "$(list | tail -1)"
 check "remind com 2 pendentes" '{"systemMessage":"ponytail: 2 arquivo(s) pendente(s) → /ponytail-session:trim"}' "$(run remind '{"session_id":"s1"}' | jq -c .)"
 check "remind sem lista não imprime" "" "$(run remind '{"session_id":"outra"}')"
+check "remind repetido com a mesma quantidade não imprime" "" "$(run remind '{"session_id":"s1"}')"
+s2() { run track "$(edit Write "$T/proj/$1" file_path | jq -c '.session_id="s2"')"; }
+s2 a.js; s2 b.js
+check "outra sessão com a mesma quantidade tem marcador próprio" '{"systemMessage":"ponytail: 2 arquivo(s) pendente(s) → /ponytail-session:trim"}' "$(run remind '{"session_id":"s2"}' | jq -c .)"
+s2 c.js
+check "quantidade mudou: remind imprime de novo" '{"systemMessage":"ponytail: 3 arquivo(s) pendente(s) → /ponytail-session:trim"}' "$(run remind '{"session_id":"s2"}' | jq -c .)"
+: >"$PONYTAIL_AUTO_DIR/s2" # como o trim esvazia a lista
+check "lista esvaziada não imprime" "" "$(run remind '{"session_id":"s2"}')"
+s2 a.js; s2 b.js
+check "esvaziada e cresceu até a mesma quantidade: imprime de novo" '{"systemMessage":"ponytail: 2 arquivo(s) pendente(s) → /ponytail-session:trim"}' "$(run remind '{"session_id":"s2"}' | jq -c .)"
 
+run track "$(edit Write "$T/proj/c.js" file_path)" # muda a quantidade: o silêncio abaixo tem de vir da flag, não do marcador
 touch "$HOME/.claude/ponytail-auto.off"
 run track "$(edit Write "$T/proj/b.js" file_path)"
 check "Flag off: track não registra" "" "$(list | grep b.js)"

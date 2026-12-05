@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hooks do passe ponytail. snapshot: copia o arquivo antes da primeira edição. track: registra arquivos editados. remind: lembra no fim do turno.
+# Hooks do passe ponytail. snapshot: copia o arquivo antes da primeira edição. track: registra arquivos editados. remind: lembra no fim do turno quando a quantidade de pendentes muda.
 [ -e "$HOME/.claude/ponytail-auto.off" ] && exit 0
 dir=${PONYTAIL_AUTO_DIR:-/tmp/ponytail-auto}
 in=$(cat)
@@ -83,7 +83,10 @@ case $mode in
     ;;
   remind)
     n=$(wc -l 2>/dev/null <"$list") || exit 0
-    [ "$n" -gt 0 ] && jq -nc --arg m "ponytail: $n arquivo(s) pendente(s) → /ponytail-session:trim" '{systemMessage: $m}'
+    # Repetir o mesmo número todo turno vira ruído; lista vazia grava 0 para o próximo crescimento avisar de novo.
+    [ "$n" == "$(cat "$list.reminded" 2>/dev/null)" ] && exit 0
+    if [ "$n" -gt 0 ]; then jq -nc --arg m "ponytail: $n arquivo(s) pendente(s) → /ponytail-session:trim" '{systemMessage: $m}' || exit 0; fi
+    echo "$n" >"$list.reminded"
     ;;
 esac
 exit 0
