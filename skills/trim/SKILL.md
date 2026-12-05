@@ -44,7 +44,7 @@ Faça todo o passe na sessão principal, sem subagentes.
 9. **Esvaziar a lista e apagar o baseline**, depois da última edição (as edições do passe também passam pelos hooks): `: > "$P" && rm -rf "$P.base" "$P.base.new"`. As próximas edições são comparadas com o estado pós-passe. O snapshot (`$P.before`), o manifesto e o HTML ficam até o próximo `/ponytail-session:trim`.
 
 10. **Resumir:**
-    - por arquivo, uma linha por corte, marcada `[auto-aplicado]` (`skipped: false`) ou `[pulado]` (`skipped: true`), ou que não havia o que cortar;
-    - em cada corte `[pulado]`, o motivo;
+    - por arquivo, uma linha para cada corte com o que foi cortado, marcada `[auto-aplicado]` (`skipped` falso ou ausente) ou `[pulado]` (`skipped: true`); para arquivo sem corte, diga que não havia o que cortar;
+    - na linha de cada corte `[pulado]`, o motivo;
     - o resultado da verificação, em uma linha;
     - por último, o link e o caminho do HTML impressos no passo 8 (ou "nenhum corte, sem visualização").
