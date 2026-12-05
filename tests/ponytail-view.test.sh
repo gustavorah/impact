@@ -18,7 +18,8 @@ cp --parents "$T/proj/a.js" "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s1.before/"
 printf 'function soma(a, b) {\n  return a + b;\n}\n' >"$T/proj/a.js"
 jq -n --arg a "$T/proj/a.js" --arg b "$T/proj/b.js" '{cuts:[
   {file:$a,function:"soma",reason:"variável temporária <r> inútil",callers:[{method:"total",file:$b,line:4,impact:"continua igual"}]},
-  {file:$a,function:"velha",reason:"remover exigiria mudar b.js",skipped:true,callers:[]}]}' >"$PONYTAIL_AUTO_DIR/s1.cuts.json"
+  {file:$a,function:"velha",reason:"remover exigiria mudar b.js",skipped:true,callers:[]},
+  {file:$a,function:"outra",reason:"redundante",skipped:false,callers:[]}]}' >"$PONYTAIL_AUTO_DIR/s1.cuts.json"
 
 out=$(python3 -I "$SCRIPT" s1)
 check "imprime o caminho do HTML" "$([ "$(tail -1 <<<"$out")" == "$PONYTAIL_AUTO_DIR/s1.html" ]; echo $?)"
@@ -29,7 +30,9 @@ check "motivo do corte, escapado" "$(has 'variável temporária &lt;r&gt; inúti
 check "chamador: método e arquivo:linha" "$(has "<b>total</b> <span class=muted>$T/proj/b.js:4</span>")"
 check "trecho do chamador escapado e marcado" "$(has '<mark>    4 const t = soma(1, 2); // &lt;script&gt;</mark>')"
 check "nenhum <script> cru" "$(! grep -q '<script>' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
-check "corte pulado marcado" "$(has '(pulado)')"
+check "corte pulado: selo pulado" "$(has '<b>velha</b> <span class="badge pulado">pulado</span>')"
+check "skipped false: selo auto-aplicado" "$(has '<b>outra</b> <span class="badge">auto-aplicado</span>')"
+check "sem o campo skipped: selo auto-aplicado" "$(has '<b>soma</b> <span class="badge">auto-aplicado</span>')"
 check "arquivo sem corte em uma linha" "$(has "$T/proj/igual.js</code>: sem cortes")"
 
 rm -rf "$PONYTAIL_AUTO_DIR"; mkdir -p "$PONYTAIL_AUTO_DIR/s2.before"
