@@ -15,7 +15,8 @@ table.diff{font:12px monospace;border-collapse:collapse;width:100%}table.diff td
 .diff_add{background:#d4f8d4}.diff_chg{background:#fff3b0}.diff_sub{background:#ffd6d6}
 .cut{border:1px solid #ccc;border-radius:6px;padding:.6rem;margin-bottom:.8rem}.skipped{border-color:#e0a000;background:#fffaf0}
 .caller{margin:.5rem 0 0 .5rem}pre{background:#f5f5f5;padding:.4rem;margin:.2rem 0;overflow:auto;font-size:12px}
-mark{background:#ffe58a}.muted{color:#777}"""
+mark{background:#ffe58a}.muted{color:#777}
+.badge{font-size:12px;border:1px solid;border-radius:4px;padding:0 .3rem;color:#1b6e1b}.badge.pulado{color:#8a5a00}"""
 
 esc = html.escape
 
@@ -36,7 +37,8 @@ def snippet(path, line, ctx=3):
 
 
 def cut_card(c):
-    head = f"<b>{esc(c.get('function', ''))}</b>" + (" <span class=muted>(pulado)</span>" if c.get("skipped") else "")
+    status, extra = ("pulado", " pulado") if c.get("skipped") else ("auto-aplicado", "")
+    head = f"<b>{esc(c.get('function', ''))}</b> <span class=\"badge{extra}\">{status}</span>"
     parts = [f"<div class='cut{' skipped' if c.get('skipped') else ''}'>{head}<div>{esc(c.get('reason', ''))}</div>"]
     callers = c.get("callers") or []
     if not callers:
