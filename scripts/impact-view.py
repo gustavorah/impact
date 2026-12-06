@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Gera o HTML do /impact:session: diff lado a lado por arquivo e, por função alterada, o que mudou e quem chama.
 
-Uso: impact-view.py <session_id>
+Uso: impact-view.py [--staged] <session_id>
 Lê $IMPACT_DIR (padrão /tmp/impact): "antes" = <sid>.base/ (arquivos de <sid>.base.new entram com antes vazio)
 e o manifesto <sid>.session.json; escreve <sid>.session.html.
+Com --staged (rodar dentro do repositório): "antes" = HEAD, "depois" e trechos dos chamadores = stage do git,
+arquivos = os do stage; manifesto <sid>.staged.json, saída <sid>.staged.html. Não escreve no git nem nos arquivos.
 Imprime o link file:// e o caminho do HTML; sem nenhuma alteração, não gera nada.
 """
 import difflib, html, json, os, re, shutil, subprocess, sys
@@ -52,14 +54,24 @@ def read_lines(path):
         return []
 
 
-def snippet(path, line, ctx=3):
-    lines = read_lines(path)
+def git_show(root, spec):
+    r = subprocess.run(["git", "-C", root, "show", spec], capture_output=True)
+    return r.stdout if r.returncode == 0 else b""  # fora do HEAD/stage (novo, apagado): vazio
+
+
+def staged_reader(root, spec):
+    """Leitor de linhas no lugar de read_lines: caminho absoluto -> conteúdo de `git show <spec>:<rel>`."""
+    return lambda path: git_show(root, f"{spec}:{os.path.relpath(path, root)}").decode("utf-8", "replace").splitlines()
+
+
+def snippet(path, line, ctx=3, read=read_lines):
+    lines = read(path)
     lo, hi = max(1, line - ctx), min(len(lines), line + ctx)
     out = [f"{n:>5} {esc(lines[n - 1])}" for n in range(lo, hi + 1)]
     return "\n".join(f"<mark>{t}</mark>" if n == line else t for n, t in zip(range(lo, hi + 1), out))
 
 
-def cut_card(c, fid="", rows=()):
+def cut_card(c, fid="", rows=(), read=read_lines):
     head = f"<b>{esc(c.get('function', ''))}</b> <span class=\"badge\">alterado</span>"
     line = c.get("line")
     if type(line) is int and str(line) in rows:  # int de verdade (não bool) e linha presente no diff; senão, sem link
@@ -72,15 +84,16 @@ def cut_card(c, fid="", rows=()):
         f, ln = k.get("file", ""), int(k.get("line", 0))
         parts.append(f"<div class=caller><b>{esc(k.get('method', '?'))}</b> "
                      f"<span class=muted>{esc(f)}:{ln}</span><div>{esc(k.get('impact', ''))}</div>"
-                     f"<pre>{snippet(f, ln)}</pre></div>")
+                     f"<pre>{snippet(f, ln, read=read)}</pre></div>")
     return "".join(parts) + "</div>"
 
 
-def main(sid):
+def main(sid, staged=False):
     base = os.environ.get("IMPACT_DIR", "/tmp/impact")
+    mode = "staged" if staged else "session"
     before_dir = os.path.join(base, sid + ".base")
     try:
-        with open(os.path.join(base, sid + ".session.json"), encoding="utf-8") as f:
+        with open(os.path.join(base, f"{sid}.{mode}.json"), encoding="utf-8") as f:
             data = json.load(f)
         cuts = data.get("cuts", []) if isinstance(data, dict) else None
         if not isinstance(cuts, list):
@@ -94,24 +107,41 @@ def main(sid):
     cuts = ok
 
     files = {c["file"] for c in cuts if c.get("file")}
-    for root, _, names in os.walk(before_dir):
-        files |= {"/" + os.path.relpath(os.path.join(root, n), before_dir) for n in names}
-    files |= set(read_lines(os.path.join(base, sid + ".base.new")))  # criados pela sessão: antes vazio
+    read_before, read_after = lambda p: read_lines(before_dir + p), read_lines
+    binary = set()
+    if staged:
+        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit("fora de um repositório git")
+        root = r.stdout.strip()
+        stat = subprocess.run(["git", "-C", root, "diff", "--cached", "--no-renames", "--numstat", "-z"],
+                              capture_output=True, text=True).stdout.split("\0")
+        for entry in filter(None, stat):  # "<add>\t<del>\t<caminho>"; binário: "-\t-\t<caminho>"
+            add, _, rel = entry.split("\t", 2)
+            files.add(os.path.join(root, rel))
+            if add == "-":
+                binary.add(os.path.join(root, rel))
+        read_before, read_after = staged_reader(root, "HEAD"), staged_reader(root, "")
+    else:
+        for root, _, names in os.walk(before_dir):
+            files |= {"/" + os.path.relpath(os.path.join(root, n), before_dir) for n in names}
+        files |= set(read_lines(os.path.join(base, sid + ".base.new")))  # criados pela sessão: antes vazio
 
     sections, nav, changed = [], [], False
     for n, path in enumerate(sorted(files)):
-        a, b = read_lines(before_dir + path), read_lines(path)
+        a, b = ([], []) if path in binary else (read_before(path), read_after(path))
         mine = [c for c in cuts if c.get("file") == path]
         fid = f"f{n}"
         nav.append(f'<a href="#{fid}">{esc(path)}</a>')
-        if a == b and not mine:
+        if a == b and not mine and path not in binary:
             sections.append(f"<details id={fid}><summary><code>{esc(path)}</code>: sem alteração</summary></details>")
             continue
-        changed |= a != b
-        table = (difflib.HtmlDiff(wrapcolumn=80).make_table(a, b, "antes", "depois", context=True, numlines=3)
+        changed |= a != b or path in binary
+        table = ("<p class=muted>binário, sem diff</p>" if path in binary else
+                 difflib.HtmlDiff(wrapcolumn=80).make_table(a, b, "antes", "depois", context=True, numlines=3)
                  if a != b else "<p class=muted>sem alteração no arquivo</p>")
         rows = set(re.findall(r'id="to\d+_(\d+)"', table))
-        cards = "".join(cut_card(c, fid, rows) for c in mine)
+        cards = "".join(cut_card(c, fid, rows, read_after) for c in mine)
         sections.append(f"<details id={fid} open><summary>{esc(path)}</summary><div class=wrap><div class=diff>{table}</div>"
                         f"<div class=cuts>{cards}</div></div></details>")
 
@@ -121,7 +151,7 @@ def main(sid):
     if not cuts and not changed:
         print("nenhuma alteração", file=sys.stderr)
         return
-    out = os.path.join(base, sid + ".session.html")
+    out = os.path.join(base, f"{sid}.{mode}.html")
     with open(out, "w", encoding="utf-8") as f:
         f.write(f"<!doctype html><meta charset=utf-8><title>impact {esc(sid)}</title>"
                 f"<style>{CSS}</style><script>{JS}</script>"
@@ -136,6 +166,8 @@ def main(sid):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("uso: impact-view.py <session_id>")
-    main(sys.argv[1])
+    args = sys.argv[1:]
+    staged = args[:1] == ["--staged"]
+    if len(args) != 1 + staged:
+        sys.exit("uso: impact-view.py [--staged] <session_id>")
+    main(args[-1], staged)
