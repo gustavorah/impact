@@ -18,9 +18,10 @@ Faça tudo na sessão principal, sem subagentes.
    - Rode `grep -rn -F -w '<nome>'` na raiz do projeto do arquivo (`git grep -n -F -w` se for git), no máximo 10 ocorrências, ignorando a própria definição. shortcut: grep por nome pega homônimos; descarte os que claramente não são chamadas. Só um nível: não siga quem chama o chamador.
    - Para cada chamada real, abra o trecho e anote o método que a contém e o que a alteração significa para ele.
    - `reason` diz o que mudou na função. Não use `skipped`.
+   - `line` (opcional): a linha da função no arquivo atual; a página usa para ligar o cartão ao diff. Omita se não souber.
    ```json
    {"cuts": [
-     {"file": "/abs/a.js", "function": "soma", "reason": "agora retorna direto, sem variável temporária",
+     {"file": "/abs/a.js", "function": "soma", "line": 12, "reason": "agora retorna direto, sem variável temporária",
       "callers": [{"method": "total", "file": "/abs/b.js", "line": 42, "impact": "continua igual: só a implementação interna mudou"}]}
    ]}
    ```

@@ -31,10 +31,11 @@ Faça todo o passe na sessão principal, sem subagentes.
    - Formato:
      ```json
      {"cuts": [
-       {"file": "/abs/a.js", "function": "soma", "reason": "variável temporária inútil", "skipped": false,
+       {"file": "/abs/a.js", "function": "soma", "line": 12, "reason": "variável temporária inútil", "skipped": false,
         "callers": [{"method": "total", "file": "/abs/b.js", "line": 42, "impact": "continua igual: só a implementação interna mudou"}]}
      ]}
      ```
+   - `line` (opcional): a linha da função no arquivo **depois** do passe; a página usa para ligar o cartão ao diff. Omita se não souber.
    - Corte pulado: `"skipped": true`, `reason` diz por quê, e o chamador que impediu o corte vai em `callers`.
 
 7. **Verificar:** se o projeto dos arquivos tiver um comando óbvio de teste ou lint (AGENTS.md, package.json, composer.json, Makefile), rode e, se um corte quebrou algo, conserte ou desfaça o corte (e tire-o do manifesto). Sem comando óbvio, o resumo diz que nada foi verificado.
