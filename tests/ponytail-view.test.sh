@@ -44,6 +44,7 @@ check "o id da linha 2 existe no diff" "$(grep -qE 'id="to[0-9]+_2"' "$PONYTAIL_
 check "só o cartão com line tem link" "$([ "$(grep -o 'data-line=' "$PONYTAIL_AUTO_DIR/s1.html" | wc -l)" == 1 ]; echo $?)"
 check "nenhuma URL externa" "$(! grep -q 'http' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
 check "tema escuro e coluna única em tela estreita" "$(( $(has 'prefers-color-scheme:dark') + $(has 'max-width:900px') ))"
+check "botão de alternar tema, claro e escuro forçáveis" "$(( $(has '<button id=theme') + $(has ':root[data-theme=dark]{color-scheme:dark') + $(has ':root:not([data-theme=light]){color-scheme:dark') ))"
 
 rm -rf "$PONYTAIL_AUTO_DIR"; mkdir -p "$PONYTAIL_AUTO_DIR/s2.before"
 cp --parents "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s2.before/"

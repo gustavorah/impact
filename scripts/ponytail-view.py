@@ -8,8 +8,10 @@ Imprime o link file:// e o caminho do HTML; sem nenhum corte, não gera nada.
 """
 import difflib, html, json, os, re, shutil, subprocess, sys
 
-CSS = """:root{color-scheme:light dark;--bg:#fff;--fg:#222;--line:#ccc;--muted:#777;--code:#f5f5f5;--add:#b7f0c0;--chg:#ffeb99;--sub:#ffc9c9;--warn:#fffaf0;--hl:#ffe58a}
-@media (prefers-color-scheme:dark){:root{--bg:#16181d;--fg:#e4e6eb;--line:#3a3f4b;--muted:#9aa0ac;--code:#20242c;--add:#1f5a2c;--chg:#6b5a12;--sub:#6a2323;--warn:#2b2412;--hl:#7a6a10}}
+CSS = """:root{color-scheme:light;--bg:#fff;--fg:#222;--line:#ccc;--muted:#777;--code:#f5f5f5;--add:#b7f0c0;--chg:#ffeb99;--sub:#ffc9c9;--warn:#fffaf0;--hl:#ffe58a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){@DARK@}}
+:root[data-theme=dark]{@DARK@}
+button#theme{font:inherit;font-size:12px;margin-left:1rem;padding:.2rem .6rem;border:1px solid var(--line);border-radius:4px;background:var(--code);color:var(--fg);cursor:pointer;vertical-align:middle}
 body{font:14px system-ui,sans-serif;margin:1.5rem;background:var(--bg);color:var(--fg)}
 a{color:inherit}.summary{font-weight:600}nav{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin-bottom:1rem;font-family:monospace}
 details{border-top:1px solid var(--line);padding:.5rem 0}summary{cursor:pointer;font:600 14px monospace;padding:.2rem 0}
@@ -22,10 +24,14 @@ tr.target td{outline:2px solid #e0a000;background:var(--hl)}
 .cut{border:1px solid var(--line);border-radius:6px;padding:.6rem;margin-bottom:.8rem}.skipped{border-color:#e0a000;background:var(--warn)}
 .caller{margin:.5rem 0 0 .5rem}pre{background:var(--code);padding:.4rem;margin:.2rem 0;overflow:auto;font-size:12px}
 mark{background:var(--hl);color:inherit}.muted{color:var(--muted)}
-.badge{font-size:12px;border:1px solid;border-radius:4px;padding:0 .3rem;color:#2f9e44}.badge.pulado{color:#d9a200}"""
+.badge{font-size:12px;border:1px solid;border-radius:4px;padding:0 .3rem;color:#2f9e44}.badge.pulado{color:#d9a200}""".replace(
+    "@DARK@", "color-scheme:dark;--bg:#16181d;--fg:#e4e6eb;--line:#3a3f4b;--muted:#9aa0ac;--code:#20242c;--add:#1f5a2c;--chg:#6b5a12;--sub:#6a2323;--warn:#2b2412;--hl:#7a6a10")
 
 # Cartão com data-line: abre o arquivo, rola até a linha do lado "depois" e a destaca. Sem JS, o href leva ao arquivo.
-JS = """document.addEventListener('click',e=>{const a=e.target.closest('a[data-line]');if(!a)return;
+JS = """const R=document.documentElement;try{const t=localStorage.getItem('theme');if(t)R.dataset.theme=t}catch(_){}
+document.addEventListener('click',e=>{if(e.target.closest('#theme')){const cur=R.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),next=cur=='dark'?'light':'dark';
+R.dataset.theme=next;try{localStorage.setItem('theme',next)}catch(_){}return}
+const a=e.target.closest('a[data-line]');if(!a)return;
 const d=document.querySelector(a.getAttribute('href'));if(!d)return;d.open=true;
 const td=d.querySelector('td[id^="to"][id$="_'+a.dataset.line+'"]'),tr=td&&td.parentElement;
 document.querySelectorAll('tr.target').forEach(r=>r.classList.remove('target'));
@@ -118,7 +124,8 @@ def main(sid, impact=False):
     out = os.path.join(base, sid + name + ".html")
     with open(out, "w", encoding="utf-8") as f:
         f.write(f"<!doctype html><meta charset=utf-8><title>ponytail {esc(sid)}</title>"
-                f"<style>{CSS}</style><h1>ponytail-session</h1>{summary}{''.join(sections)}<script>{JS}</script>")
+                f"<style>{CSS}</style><script>{JS}</script>"
+                f"<h1>ponytail-session<button id=theme type=button>alternar tema</button></h1>{summary}{''.join(sections)}")
     url = "file://" + out
     if shutil.which("wslpath"):
         w = subprocess.run(["wslpath", "-w", out], capture_output=True, text=True).stdout.strip()
