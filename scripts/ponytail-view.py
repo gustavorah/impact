@@ -73,7 +73,7 @@ def main(sid, impact=False):
         a, b = read_lines(before_dir + path), read_lines(path)
         mine = [c for c in cuts if c.get("file") == path]
         if a == b and not mine:
-            sections.append(f"<p class=muted><code>{esc(path)}</code>: {"sem alteração" if impact else "sem cortes"}</p>")
+            sections.append(f"<p class=muted><code>{esc(path)}</code>: {'sem alteração' if impact else 'sem cortes'}</p>")
             continue
         changed |= a != b
         table = (difflib.HtmlDiff(wrapcolumn=80).make_table(a, b, "antes", "depois", context=True, numlines=3)
