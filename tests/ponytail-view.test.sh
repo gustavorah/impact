@@ -40,4 +40,20 @@ cp --parents "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s2.before/"
 out=$(python3 -I "$SCRIPT" s2 2>/dev/null)
 check "sem cortes: não gera HTML nem link" "$([ -z "$out" ] && [ ! -e "$PONYTAIL_AUTO_DIR/s2.html" ]; echo $?)"
 
+# Modo impact: baseline em .base/, arquivo novo em .base.new, selo "alterado", artefatos do trim intocados.
+rm -rf "$PONYTAIL_AUTO_DIR"; mkdir -p "$PONYTAIL_AUTO_DIR/s3.base"
+printf 'function soma(a, b) {\n  const r = a + b;\n  return r;\n}\n' >"$T/proj/a.js"
+cp --parents "$T/proj/a.js" "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s3.base/"
+printf 'function soma(a, b) {\n  return a + b;\n}\n' >"$T/proj/a.js"
+printf 'function nova() {}\n' >"$T/proj/nova.js"; echo "$T/proj/nova.js" >"$PONYTAIL_AUTO_DIR/s3.base.new"
+jq -n --arg a "$T/proj/a.js" --arg b "$T/proj/b.js" '{cuts:[
+  {file:$a,function:"soma",reason:"agora retorna direto",callers:[{method:"total",file:$b,line:4,impact:"continua igual"}]}]}' >"$PONYTAIL_AUTO_DIR/s3.impact.json"
+out=$(python3 -I "$SCRIPT" s3 impact); H="$PONYTAIL_AUTO_DIR/s3.impact.html"
+check "impact: imprime o caminho de .impact.html" "$([ "$(tail -1 <<<"$out")" == "$H" ]; echo $?)"
+check "impact: antes vem do baseline" "$(grep -qF 'const&nbsp;r&nbsp;=&nbsp;a' "$H"; echo $?)"
+check "impact: selo alterado" "$(grep -qF '<b>soma</b> <span class="badge">alterado</span>' "$H"; echo $?)"
+check "impact: arquivo novo aparece" "$(grep -qF 'function&nbsp;nova' "$H"; echo $?)"
+check "impact: arquivo sem mudança diz sem alteração" "$(grep -qF "$T/proj/igual.js</code>: sem alteração" "$H"; echo $?)"
+check "impact: não escreve o HTML do trim" "$([ ! -e "$PONYTAIL_AUTO_DIR/s3.html" ]; echo $?)"
+
 exit $fail

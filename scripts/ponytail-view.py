@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Gera o HTML do passe ponytail: diff lado a lado por arquivo e, por corte, motivo e quem chama.
 
-Uso: ponytail-view.py <session_id>
+Uso: ponytail-view.py <session_id> [impact]
 Lê $PONYTAIL_AUTO_DIR (padrão /tmp/ponytail-auto): <sid>.before/ (snapshot) e <sid>.cuts.json (manifesto).
+Modo impact: "antes" = <sid>.base/ (arquivos de <sid>.base.new entram com antes vazio), manifesto <sid>.impact.json, saída <sid>.impact.html, selo "alterado".
 Imprime o link file:// e o caminho do HTML; sem nenhum corte, não gera nada.
 """
 import difflib, html, json, os, shutil, subprocess, sys
@@ -36,8 +37,8 @@ def snippet(path, line, ctx=3):
     return "\n".join(f"<mark>{t}</mark>" if n == line else t for n, t in zip(range(lo, hi + 1), out))
 
 
-def cut_card(c):
-    status, extra = ("pulado", " pulado") if c.get("skipped") else ("auto-aplicado", "")
+def cut_card(c, label="auto-aplicado"):
+    status, extra = ("pulado", " pulado") if c.get("skipped") else (label, "")
     head = f"<b>{esc(c.get('function', ''))}</b> <span class=\"badge{extra}\">{status}</span>"
     parts = [f"<div class='cut{' skipped' if c.get('skipped') else ''}'>{head}<div>{esc(c.get('reason', ''))}</div>"]
     callers = c.get("callers") or []
@@ -51,11 +52,12 @@ def cut_card(c):
     return "".join(parts) + "</div>"
 
 
-def main(sid):
+def main(sid, impact=False):
     base = os.environ.get("PONYTAIL_AUTO_DIR", "/tmp/ponytail-auto")
-    before_dir = os.path.join(base, sid + ".before")
+    name = ".impact" if impact else ""
+    before_dir = os.path.join(base, sid + (".base" if impact else ".before"))
     try:
-        with open(os.path.join(base, sid + ".cuts.json"), encoding="utf-8") as f:
+        with open(os.path.join(base, sid + (".impact.json" if impact else ".cuts.json")), encoding="utf-8") as f:
             cuts = json.load(f).get("cuts", [])
     except (OSError, ValueError):
         cuts = []
@@ -63,24 +65,26 @@ def main(sid):
     files = {c["file"] for c in cuts if c.get("file")}
     for root, _, names in os.walk(before_dir):
         files |= {"/" + os.path.relpath(os.path.join(root, n), before_dir) for n in names}
+    if impact:  # arquivos criados pela sessão: antes vazio
+        files |= set(read_lines(os.path.join(base, sid + ".base.new")))
 
     sections, changed = [], False
     for path in sorted(files):
         a, b = read_lines(before_dir + path), read_lines(path)
         mine = [c for c in cuts if c.get("file") == path]
         if a == b and not mine:
-            sections.append(f"<p class=muted><code>{esc(path)}</code>: sem cortes</p>")
+            sections.append(f"<p class=muted><code>{esc(path)}</code>: {"sem alteração" if impact else "sem cortes"}</p>")
             continue
         changed |= a != b
         table = (difflib.HtmlDiff(wrapcolumn=80).make_table(a, b, "antes", "depois", context=True, numlines=3)
                  if a != b else "<p class=muted>sem alteração no arquivo</p>")
         sections.append(f"<h2>{esc(path)}</h2><div class=wrap><div class=diff>{table}</div>"
-                        f"<div class=cuts>{''.join(map(cut_card, mine))}</div></div>")
+                        f"<div class=cuts>{''.join(cut_card(c, 'alterado' if impact else 'auto-aplicado') for c in mine)}</div></div>")
 
     if not cuts and not changed:
         print("nenhum corte", file=sys.stderr)
         return
-    out = os.path.join(base, sid + ".html")
+    out = os.path.join(base, sid + name + ".html")
     with open(out, "w", encoding="utf-8") as f:
         f.write(f"<!doctype html><meta charset=utf-8><title>ponytail {esc(sid)}</title>"
                 f"<style>{CSS}</style><h1>ponytail-session</h1>{''.join(sections)}")
@@ -94,6 +98,6 @@ def main(sid):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("uso: ponytail-view.py <session_id>")
-    main(sys.argv[1])
+    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ["impact"]):
+        sys.exit("uso: ponytail-view.py <session_id> [impact]")
+    main(sys.argv[1], len(sys.argv) == 3)

@@ -1,6 +1,6 @@
 {
   "name": "ponytail-session",
-  "description": "Passe ponytail só sobre o que a sessão editou, com diff lado a lado e quem chama cada função alterada.",
+  "description": "Veja o que a sessão alterou e quem chama cada função alterada (impact), ou passe ponytail só sobre isso (trim), com diff lado a lado.",
   "author": { "name": "gustavorah" },
   "repository": "https://github.com/gustavorah/ponytail-session"
 }
