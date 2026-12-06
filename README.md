@@ -2,6 +2,8 @@
 
 Plugin do Claude Code que mostra o que a sessão editou e quem chama o que mudou, e passa o [ponytail](https://github.com/DietrichGebert/ponytail) só sobre esses arquivos.
 
+Projeto independente: não é afiliado ao autor do `ponytail`.
+
 ## Instalação
 
 Requer `bash`, `jq` e `python3` (Linux ou WSL); o plugin `ponytail` só é exigido pelo `trim`.
@@ -40,3 +42,7 @@ Para só ver o que a sessão alterou e quem chama cada função alterada, sem co
 bash tests/ponytail-auto.test.sh
 bash tests/ponytail-view.test.sh
 ```
+
+## Licença
+
+MIT. Veja `LICENSE`.
