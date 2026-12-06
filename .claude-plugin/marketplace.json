@@ -1,12 +1,12 @@
 {
-  "name": "ponytail-session",
-  "description": "Marketplace do plugin ponytail-session.",
+  "name": "impact",
+  "description": "Marketplace do plugin impact.",
   "owner": { "name": "gustavorah" },
   "plugins": [
     {
-      "name": "ponytail-session",
+      "name": "impact",
       "source": "./",
-      "description": "Veja o que a sessão alterou e quem chama cada função alterada (impact), ou passe ponytail só sobre isso (trim), com diff lado a lado."
+      "description": "Veja o que a sessão alterou e quem chama cada função alterada, com diff lado a lado."
     }
   ]
 }

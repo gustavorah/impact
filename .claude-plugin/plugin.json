@@ -1,11 +1,11 @@
 {
-  "name": "ponytail-session",
-  "version": "0.1.0",
-  "description": "Veja o que a sessão alterou e quem chama cada função alterada (impact), ou passe ponytail só sobre isso (trim), com diff lado a lado.",
+  "name": "impact",
+  "version": "0.2.0",
+  "description": "Veja o que a sessão alterou e quem chama cada função alterada, com diff lado a lado.",
   "author": {
     "name": "gustavorah"
   },
   "license": "MIT",
-  "homepage": "https://github.com/gustavorah/ponytail-session",
-  "repository": "https://github.com/gustavorah/ponytail-session"
+  "homepage": "https://github.com/gustavorah/impact",
+  "repository": "https://github.com/gustavorah/impact"
 }
