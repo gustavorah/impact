@@ -42,7 +42,7 @@ check "arquivo sem corte vem recolhido" "$(has '<details id=f1><summary><code>')
 check "cartão com line leva ao arquivo e à linha" "$(has 'data-line="2" href="#f0"')"
 check "o id da linha 2 existe no diff" "$(grep -qE 'id="to[0-9]+_2"' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
 check "só o cartão com line tem link" "$([ "$(grep -o 'data-line=' "$PONYTAIL_AUTO_DIR/s1.html" | wc -l)" == 1 ]; echo $?)"
-check "nenhuma URL externa" "$(! grep -q 'http' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
+check "nenhum recurso externo carregado" "$(! grep -qE '(src|href)=.?https?:|@import|url\(' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
 check "tema escuro e coluna única em tela estreita" "$(( $(has 'prefers-color-scheme:dark') + $(has 'max-width:900px') ))"
 check "botão de alternar tema, claro e escuro forçáveis" "$(( $(has '<button id=theme') + $(has ':root[data-theme=dark]{color-scheme:dark') + $(has ':root:not([data-theme=light]){color-scheme:dark') ))"
 
