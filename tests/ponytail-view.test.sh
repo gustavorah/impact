@@ -17,8 +17,8 @@ mkdir -p "$PONYTAIL_AUTO_DIR/s1.before"
 cp --parents "$T/proj/a.js" "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s1.before/"
 printf 'function soma(a, b) {\n  return a + b;\n}\n' >"$T/proj/a.js"
 jq -n --arg a "$T/proj/a.js" --arg b "$T/proj/b.js" '{cuts:[
-  {file:$a,function:"soma",reason:"variável temporária <r> inútil",callers:[{method:"total",file:$b,line:4,impact:"continua igual"}]},
-  {file:$a,function:"velha",reason:"remover exigiria mudar b.js",skipped:true,callers:[]},
+  {file:$a,function:"soma",line:2,reason:"variável temporária <r> inútil",callers:[{method:"total",file:$b,line:4,impact:"continua igual"}]},
+  {file:$a,function:"velha",line:40,reason:"remover exigiria mudar b.js",skipped:true,callers:[]},
   {file:$a,function:"outra",reason:"redundante",skipped:false,callers:[]}]}' >"$PONYTAIL_AUTO_DIR/s1.cuts.json"
 
 out=$(python3 -I "$SCRIPT" s1)
@@ -29,11 +29,22 @@ check "linha nova aparece" "$(has 'a&nbsp;+&nbsp;b</span>;')"
 check "motivo do corte, escapado" "$(has 'variável temporária &lt;r&gt; inútil')"
 check "chamador: método e arquivo:linha" "$(has "<b>total</b> <span class=muted>$T/proj/b.js:4</span>")"
 check "trecho do chamador escapado e marcado" "$(has '<mark>    4 const t = soma(1, 2); // &lt;script&gt;</mark>')"
-check "nenhum <script> cru" "$(! grep -q '<script>' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
+check "só o script embutido; o <script> do manifesto fica escapado" "$([ "$(grep -o '<script>' "$PONYTAIL_AUTO_DIR/s1.html" | wc -l)" == 1 ]; echo $?)"
 check "corte pulado: selo pulado" "$(has '<b>velha</b> <span class="badge pulado">pulado</span>')"
 check "skipped false: selo auto-aplicado" "$(has '<b>outra</b> <span class="badge">auto-aplicado</span>')"
 check "sem o campo skipped: selo auto-aplicado" "$(has '<b>soma</b> <span class="badge">auto-aplicado</span>')"
 check "arquivo sem corte em uma linha" "$(has "$T/proj/igual.js</code>: sem cortes")"
+
+check "resumo com contagens" "$(has '2 arquivos · 3 cortes (2 auto-aplicados, 1 pulado)')"
+check "índice com âncora por arquivo" "$(has '<nav><a href="#f0">'; )"
+check "arquivo com corte vem aberto" "$(has '<details id=f0 open>')"
+check "arquivo sem corte vem recolhido" "$(has '<details id=f1><summary><code>')"
+check "cartão com line leva ao arquivo e à linha" "$(has 'data-line="2" href="#f0"')"
+check "o id da linha 2 existe no diff" "$(grep -qE 'id="to[0-9]+_2"' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
+check "só o cartão com line tem link" "$([ "$(grep -o 'data-line=' "$PONYTAIL_AUTO_DIR/s1.html" | wc -l)" == 1 ]; echo $?)"
+check "nenhum recurso externo carregado" "$(! grep -qE '(src|href)=.?https?:|@import|url\(' "$PONYTAIL_AUTO_DIR/s1.html"; echo $?)"
+check "tema escuro e coluna única em tela estreita" "$(( $(has 'prefers-color-scheme:dark') + $(has 'max-width:900px') ))"
+check "botão de alternar tema, claro e escuro forçáveis" "$(( $(has '<button id=theme') + $(has ':root[data-theme=dark]{color-scheme:dark') + $(has ':root:not([data-theme=light]){color-scheme:dark') ))"
 
 rm -rf "$PONYTAIL_AUTO_DIR"; mkdir -p "$PONYTAIL_AUTO_DIR/s2.before"
 cp --parents "$T/proj/igual.js" "$PONYTAIL_AUTO_DIR/s2.before/"
@@ -54,6 +65,8 @@ check "impact: antes vem do baseline" "$(grep -qF 'const&nbsp;r&nbsp;=&nbsp;a' "
 check "impact: selo alterado" "$(grep -qF '<b>soma</b> <span class="badge">alterado</span>' "$H"; echo $?)"
 check "impact: arquivo novo aparece" "$(grep -qF 'function&nbsp;nova' "$H"; echo $?)"
 check "impact: arquivo sem mudança diz sem alteração" "$(grep -qF "$T/proj/igual.js</code>: sem alteração" "$H"; echo $?)"
+check "impact: resumo" "$(grep -qF '3 arquivos · 1 alteração' "$H"; echo $?)"
+check "impact: ids de linha distintos entre arquivos" "$([ "$(grep -o 'id="to[0-9]*_1"' "$H" | sort -u | wc -l)" -ge 2 ]; echo $?)"
 check "impact: não escreve o HTML do trim" "$([ ! -e "$PONYTAIL_AUTO_DIR/s3.html" ]; echo $?)"
 
 exit $fail
