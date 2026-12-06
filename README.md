@@ -27,6 +27,19 @@ O comando é só leitura: compara cada arquivo com a cópia de antes da primeira
 - Edições via Bash só são vistas com `sed -i` e `perl -i`.
 - Para pausar os hooks: `touch ~/.claude/impact.off`.
 
+### `/impact:staged`
+
+```
+/impact:staged
+```
+
+Mostra o que está no stage do git (`git add`) e quem chama cada função alterada, no mesmo formato de página e resumo do `/impact:session`. Não depende dos hooks e funciona sobre alterações feitas à mão.
+
+- O "antes" é o arquivo no `HEAD`; o "depois" e os trechos dos chamadores vêm do stage, não do disco. Alterações fora do stage ficam de fora.
+- Arquivo novo tem antes vazio, apagado tem depois vazio, renomeado aparece como apagado + novo e binário aparece como "binário, sem diff".
+- Fora de um repositório git, ou com o stage vazio, o comando avisa e para.
+- É só leitura: não mexe no stage, nos arquivos nem no estado da sessão.
+
 ## Testes
 
 ```
