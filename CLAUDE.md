@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues e specs ficam no GitHub Issues de gustavorah/ponytail-session, via `gh`. See `docs/agents/issue-tracker.md`.
+Issues e specs ficam no GitHub Issues de gustavorah/impact, via `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

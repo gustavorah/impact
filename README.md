@@ -1,46 +1,37 @@
-# ponytail-session
+# impact
 
-Plugin do Claude Code que mostra o que a sessão editou e quem chama o que mudou, e passa o [ponytail](https://github.com/DietrichGebert/ponytail) só sobre esses arquivos.
-
-Projeto independente: não é afiliado ao autor do `ponytail`.
+Plugin do Claude Code que mostra o que a sessão alterou e quem chama cada função alterada, com o antes e o depois lado a lado numa página HTML local.
 
 ## Instalação
 
-Requer `bash`, `jq` e `python3` (Linux ou WSL); o plugin `ponytail` só é exigido pelo `trim`.
+Requer `bash`, `jq` e `python3` (Linux ou WSL).
 
 ```
-/plugin marketplace add gustavorah/ponytail-session
-/plugin install ponytail-session@ponytail-session
+/plugin marketplace add gustavorah/impact
+/plugin install impact@impact
 ```
 
-Para atualizar: `/plugin marketplace update ponytail-session` e depois `/plugin update ponytail-session@ponytail-session`.
+Para atualizar: `/plugin marketplace update impact` e depois `/plugin update impact@impact`.
 
 ## Uso
 
-Os hooks registram os arquivos de código editados, guardam uma cópia de cada um antes da primeira edição (o passe revisa só o que a sessão mudou) e lembram no fim do turno quando a quantidade de pendências muda. Rode:
+Os hooks registram os arquivos de código editados na sessão, guardam uma cópia de cada um antes da primeira edição e lembram no fim do turno quando a quantidade de arquivos alterados muda. Rode:
 
 ```
-/ponytail-session:trim
+/impact:session
 ```
 
-O comando revisa com `ponytail:ponytail-review`, aplica os cortes sem pedir confirmação (só em arquivos da lista) e termina com o link de uma página HTML local: antes e depois lado a lado, o motivo de cada corte e quem chama a função alterada. Nada é publicado nem aberto sozinho.
+O comando é só leitura: compara cada arquivo com a cópia de antes da primeira edição da sessão, procura quem chama cada função alterada (um nível) e diz o que a mudança significa para cada chamador. Termina com um resumo e o link de uma página HTML local, com o diff lado a lado e um cartão por função alterada. Nada é publicado nem aberto sozinho.
 
-Para só ver o que a sessão alterou e quem chama cada função alterada, sem cortar nada nem precisar do `ponytail`:
-
-```
-/ponytail-session:impact
-```
-
-É só leitura (não mexe na lista, no baseline nem no resultado do `trim`), segue um nível de chamadores e termina com o link de uma página HTML local no mesmo formato, com o selo "alterado".
-
+- O escopo é tudo o que mudou desde o início da sessão.
 - Edições via Bash só são vistas com `sed -i` e `perl -i`.
-- Para pausar os hooks: `touch ~/.claude/ponytail-auto.off`.
+- Para pausar os hooks: `touch ~/.claude/impact.off`.
 
 ## Testes
 
 ```
-bash tests/ponytail-auto.test.sh
-bash tests/ponytail-view.test.sh
+bash tests/impact-hooks.test.sh
+bash tests/impact-view.test.sh
 ```
 
 ## Licença
