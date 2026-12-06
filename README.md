@@ -1,10 +1,10 @@
 # ponytail-session
 
-Plugin do Claude Code que passa o [ponytail](https://github.com/DietrichGebert/ponytail) só sobre os arquivos que a sessão editou.
+Plugin do Claude Code que mostra o que a sessão editou e quem chama o que mudou, e passa o [ponytail](https://github.com/DietrichGebert/ponytail) só sobre esses arquivos.
 
 ## Instalação
 
-Requer o plugin `ponytail` instalado, além de `bash`, `jq` e `python3` (Linux ou WSL).
+Requer `bash`, `jq` e `python3` (Linux ou WSL); o plugin `ponytail` só é exigido pelo `trim`.
 
 ```
 /plugin marketplace add gustavorah/ponytail-session
@@ -22,6 +22,14 @@ Os hooks registram os arquivos de código editados, guardam uma cópia de cada u
 ```
 
 O comando revisa com `ponytail:ponytail-review`, aplica os cortes sem pedir confirmação (só em arquivos da lista) e termina com o link de uma página HTML local: antes e depois lado a lado, o motivo de cada corte e quem chama a função alterada. Nada é publicado nem aberto sozinho.
+
+Para só ver o que a sessão alterou e quem chama cada função alterada, sem cortar nada nem precisar do `ponytail`:
+
+```
+/ponytail-session:impact
+```
+
+É só leitura (não mexe na lista, no baseline nem no resultado do `trim`), segue um nível de chamadores e termina com o link de uma página HTML local no mesmo formato, com o selo "alterado".
 
 - Edições via Bash só são vistas com `sed -i` e `perl -i`.
 - Para pausar os hooks: `touch ~/.claude/ponytail-auto.off`.
